@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Eloy Lab — 직접 만들어 운영하는 서비스 모음</title>
-  <meta name="description" content="eloy가 만들고 운영하는 서비스 모음. 시험 준비 노트, Claude Code 마스코트 앱 부니, 폰으로 노는 게임 광장 Pocket Arena, 자산 상관관계 지도 머니 커넥션, 통화·카톡 정리 앱 라포.">
+  <meta name="description" content="eloy가 만들고 운영하는 서비스 모음. 시험 준비 노트, Claude Code 마스코트 앱 부니, 폰으로 노는 게임 광장 Pocket Arena, 자산 상관관계 지도 머니 커넥션, 통화·카톡 정리 앱 라포, 홈페이지 제작.">
   <link rel="canonical" href="https://eloylab.it/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Eloy Lab">
@@ -21,14 +21,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script>
     // 예전 시험 사이트 주소(eloylab.it/#goryeo1 처럼 시대 id)는 한국사 지도 노트로 보낸다
     if (/^#[a-z][a-z0-9]+$/.test(location.hash) && !/^#(projects|about|contact)$/.test(location.hash))
       location.replace('exam/history.html' + location.hash);
   </script>
   <script src="analytics.js" defer></script>
-  <script src="preview.js?v=4" defer></script>
+  <script src="preview.js?v=5" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebSite","name":"Eloy Lab","url":"https://eloylab.it/",
    "author":{"@type":"Person","name":"eloy","url":"https://github.com/EloyYang"}}
@@ -219,6 +219,25 @@
           <div class="links">
             <a class="btn" href="dial-home/">소개 페이지</a>
             <a class="sub" href="https://github.com/EloyYang/dial-home" rel="noopener">GitHub</a>
+          </div>
+        </article>
+
+        <article class="card" data-project="sites">
+          <a class="card-link" href="sites/" aria-label="홈페이지 제작 소개 페이지 열기"></a>
+          <div class="pv pv-dark pv-site">
+            <div class="pv-bar"><i></i><i></i><i></i><span>아트커넥트 홈페이지</span></div>
+            <div class="pv-screen"><video muted loop playsinline preload="none" poster="sites/work/ac.jpg" src="sites/work/ac-card.mp4" aria-label="마술 공연 팀 홈페이지를 아래로 내려 보는 영상"></video></div>
+            <div class="pv-foot"><span class="pv-live" aria-hidden="true"></span><span class="pv-cap">스크롤을 내리면 공연이 하나씩 시작돼요</span></div>
+          </div>
+          <div class="card-head">
+            <span class="card-icon" style="--c:#a51c2b">🎩</span>
+            <h3>홈페이지 제작</h3>
+            <span class="tag">웹 제작</span>
+          </div>
+          <p>가게와 팀의 사진, 영상을 살려 움직이는 홈페이지를 만듭니다. 첫 작업은 어린이집과 학교로 찾아가는 마술 공연 팀, 아트커넥트입니다.</p>
+          <div class="links">
+            <a class="btn" href="sites/">소개 페이지</a>
+            <a class="sub" href="sites/art-connect/">아트커넥트 시안</a>
           </div>
         </article>
       </div>

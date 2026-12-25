@@ -498,3 +498,11 @@
     }).observe(el);
   });
 })();
+
+/* 홈페이지 제작 카드: 보일 때만 영상을 튼다 */
+(function () {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  document.querySelectorAll('.pv-site video').forEach(function (v) {
+    new IntersectionObserver(function (e) { e[0].isIntersecting ? v.play().catch(function () {}) : v.pause(); }, { threshold: .2 }).observe(v);
+  });
+})();

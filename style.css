@@ -286,3 +286,6 @@ section h2 { font-size: 14px; letter-spacing: .08em; color: var(--muted); font-w
 .pv-rappo .r-row { animation: rIn 4.5s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes rIn { 0%, 8% { opacity: 0; transform: translateY(6px); } 18%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .pv-rappo .r-row { animation: none; } }
+
+/* 홈페이지 제작: 실제 화면을 녹화한 영상 */
+.pv-site video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
