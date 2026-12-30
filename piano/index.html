@@ -55,6 +55,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--felt)}
 .k{position:absolute;top:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-weight:700;font-size:15px;line-height:1.2;padding-bottom:9px;pointer-events:none}
 .w{height:100%;background:linear-gradient(#e9e2d2,var(--ivory) 12%);border-radius:0 0 6px 6px;box-shadow:inset 0 -5px 0 #d8cdb8;border:1px solid var(--lac);border-top:0}
 .b{height:61%;background:linear-gradient(#3a302d,#120e0d 85%);color:var(--ivory);border-radius:0 0 5px 5px;z-index:1;border:1px solid #000;font-size:14px}
+.k .dot{font-size:32px;line-height:.5;margin-bottom:11px}
 .k small{font-weight:400;font-size:13px;color:var(--soft)}
 .k.out{color:transparent}
 .k.next{background:#f3cf84}.b.next{background:#a87816}
@@ -82,7 +83,7 @@ dialog a{color:#a3172f;font-weight:700}
 #tab{margin:4px 0 12px}#tab button{flex:1}#board .row{flex-wrap:nowrap}#find{flex:1}#more{width:100%}
 #yt{aspect-ratio:16/9;max-height:42vh;width:100%;background:#000;margin-bottom:12px}#yt iframe{width:100%;height:100%;border:0;display:block}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 14px}.meter i{display:block;height:100%;width:0;background:#a3172f}
-#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--ivory);border:1.5px solid var(--brass);padding:10px 18px;border-radius:10px;z-index:20;max-width:calc(100vw - 32px)}
+#msg{position:fixed;pointer-events:none;left:50%;top:158px;transform:translateX(-50%);background:var(--ink);color:var(--ivory);border:1.5px solid var(--brass);padding:10px 18px;border-radius:10px;z-index:20;max-width:calc(100vw - 32px)}
 </style>
 </head>
 <body>
@@ -187,16 +188,16 @@ function stop(x,t=AC.currentTime,soft){ if(!x) return; x.g.gain.setTargetAtTime(
 
 /* ---------- 건반 ---------- */
 const ROWS={KeyZ:0,KeyS:1,KeyX:2,KeyD:3,KeyC:4,KeyV:5,KeyG:6,KeyB:7,KeyH:8,KeyN:9,KeyJ:10,KeyM:11,KeyQ:12,Digit2:13,KeyW:14,Digit3:15,KeyE:16,KeyR:17,Digit5:18,KeyT:19,Digit6:20,KeyY:21,Digit7:22,KeyU:23,KeyI:24,Digit9:25,KeyO:26,Digit0:27,KeyP:28,BracketLeft:29,Equal:30,BracketRight:31,Comma:12,KeyL:13,Period:14,Semicolon:15,Slash:16};
-// 양손 배열: 왼손 ASDF QWER 는 낮은 옥타브, 오른손 JKL; UIOP 는 높은 옥타브, 숫자 1~5 와 6~0 은 각 옥타브의 검은 건반
-const HANDS={KeyA:0,KeyS:2,KeyD:4,KeyF:5,KeyQ:7,KeyW:9,KeyE:11,KeyJ:12,KeyR:12,KeyK:14,KeyL:16,Semicolon:17,KeyU:19,KeyI:21,KeyO:23,KeyP:24};
-[1,3,6,8,10,13,15,18,20,22].forEach((n,i)=>{ const d=(i+1)%10; HANDS['Digit'+d]=n; HANDS['Numpad'+d]=n });
+// 양손 배열: 왼손 ZXCV ASDF 는 낮은 옥타브, 오른손 M,./ JKL; 는 높은 옥타브, 윗줄 QWERT 와 YUIOP 는 각 옥타브의 검은 건반
+const HANDS={KeyZ:0,KeyX:2,KeyC:4,KeyV:5,KeyA:7,KeyS:9,KeyD:11,KeyM:12,KeyF:12,Comma:14,Period:16,Slash:17,KeyJ:19,KeyK:21,KeyL:23,Semicolon:24};
+[1,3,6,8,10,13,15,18,20,22].forEach((n,i)=>HANDS['Key'+'QWERTYUIOP'[i]]=n);
 const HOME=48, black=m=>[1,3,6,8,10].includes(((m%12)+12)%12), DO=['도','','레','','미','파','','솔','','라','','시'];
 let KEYS, LAB, SPAN, hands;
 function setKeys(v){
   hands=v!=='rows'; KEYS=hands?HANDS:ROWS; SPAN=hands?25:32; LAB=[];
-  for(const c in KEYS) LAB[KEYS[c]]??=({BracketLeft:'[',BracketRight:']',Equal:'=',Semicolon:';'})[c]||c.slice(-1);
+  for(const c in KEYS) LAB[KEYS[c]]??=({BracketLeft:'[',BracketRight:']',Equal:'=',Semicolon:';',Comma:',',Period:'.',Slash:'/'})[c]||c.slice(-1);
   $('keys').value=hands?'hands':'rows';
-  $('help1').textContent=$('howto').textContent=hands?'왼손 ASDF·QWER은 낮은 음, 오른손 JKL;·UIOP는 높은 음입니다. 검은 건반은 숫자 1~0이고, 숫자패드로도 칠 수 있습니다':'아래 줄 Z~M은 낮은 음, 위 줄 Q~]는 높은 음입니다';
+  $('help1').textContent=$('howto').textContent=hands?'왼손 ZXCV·ASDF는 낮은 도레미파·솔라시도, 오른손 M , . / ·JKL;는 높은 도레미파·솔라시도입니다. 검은 건반은 바로 윗줄 QWERT(왼손)와 YUIOP(오른손)입니다':'아래 줄 Z~M은 낮은 음, 위 줄 Q~]는 높은 음입니다';
 }
 { let v='hands'; try{ v=localStorage.getItem('keyboard-piano-keys')||v }catch(e){} setKeys(v) }
 let base=HOME, lo, hi, W=0, geo={}, els={};
@@ -207,7 +208,7 @@ function layout(){
   for(let m=lo;m<=hi;m++){
     const b=black(m); geo[m]=b?{x:i*w-w*.31,w:w*.62}:{x:i++*w,w};
     const e=document.createElement('div'),l=LAB[m-base]; e.className='k '+(b?'b':'w')+(l?'':' out');
-    e.style.left=geo[m].x+'px'; e.style.width=geo[m].w+'px'; e.textContent=l||'';
+    e.style.left=geo[m].x+'px'; e.style.width=geo[m].w+'px'; if(l){ const t=document.createElement('span'); t.textContent=l; if(l===','||l==='.') t.className='dot'; e.append(t) }
     if(!b&&w>24){const s=document.createElement('small');s.textContent=DO[m%12];e.append(s)}
     $('piano').append(e); els[m]=e;
   }
@@ -517,7 +518,7 @@ const g=$('cv').getContext('2d');
 function draw(){
   const d=devicePixelRatio||1,w=$('cv').width/d,h=$('cv').height/d,pps=h/2.6,t=now(); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,w,h);
   g.fillStyle='rgba(251,246,234,.13)'; for(let m=lo;m<=hi;m++) if(m%12===0) g.fillRect(geo[m].x,0,1,h);
-  const bar=(m,y,hh,c,lab,lc)=>{ const k=geo[m]; if(!k||y>h||y+hh<0) return; const x=k.x+2,bw=k.w-4; g.fillStyle=c; g.beginPath(); g.roundRect(x,y,bw,Math.max(6,hh),Math.min(6,bw/2)); g.fill(); if(lab){ g.fillStyle=lc; g.font='700 '+clamp(bw*.6,13,20)+'px "IBM Plex Sans KR",sans-serif'; g.textAlign='center'; g.fillText(lab,x+bw/2,y+hh-6) } };
+  const bar=(m,y,hh,c,lab,lc)=>{ const k=geo[m]; if(!k||y>h||y+hh<0) return; const x=k.x+2,bw=k.w-4; g.fillStyle=c; g.beginPath(); g.roundRect(x,y,bw,Math.max(6,hh),Math.min(6,bw/2)); g.fill(); if(lab){ g.fillStyle=lc; g.font='700 '+clamp(bw*.6,13,20)*(lab===','||lab==='.'?1.9:1)+'px "IBM Plex Sans KR",sans-serif'; g.textAlign='center'; g.fillText(lab,x+bw/2,y+hh-6) } };
   if(!S.song){ for(const n of trails){ g.globalAlpha=.35+.65*n.v; const e=n.e||t,y=h-(t-n.t)*pps; if(h-(t-e)*pps<0) continue; bar(n.m,y,(e-n.t)*pps,'#eab042') } g.globalAlpha=1 }
   if(S.song){
     const v=pps/S.speed; for(const n of S.chart){ if(n.t>S.t+2.7*S.speed) break; if(n.t+n.d<S.t) continue;
