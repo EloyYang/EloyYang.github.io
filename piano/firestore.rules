@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function isAdmin() { return signed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function str(v, lo, hi) { return v is string && v.size() >= lo && v.size() <= hi; }
+
+    // 내 곡: 본인만 읽고 쓴다
+    match /users/{uid}/songs/{sid} {
+      allow read, delete: if me(uid);
+      allow create, update: if me(uid)
+        && request.resource.data.keys().hasOnly(['title', 'from', 'code', 't'])
+        && str(request.resource.data.title, 1, 80) && str(request.resource.data.from, 1, 40)
+        && str(request.resource.data.code, 5, 700000) && request.resource.data.t == request.time;
+    }
+
+    // 모두의 연주: 누구나 읽고, 로그인한 사람이 자기 이름으로만 올린다. 악보 본문은 postCodes 에 따로 둔다
+    match /posts/{pid} {
+      allow read: if true;
+      allow create: if signed()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'title', 'kind', 'sec', 'plays', 't'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.t == request.time
+        && str(request.resource.data.name, 1, 20) && str(request.resource.data.title, 1, 80)
+        && request.resource.data.kind in ['연주', '가이드']
+        && request.resource.data.sec is int && request.resource.data.sec >= 0 && request.resource.data.sec <= 7200
+        && request.resource.data.plays == 0
+        && existsAfter(/databases/$(database)/documents/postCodes/$(pid))
+        && getAfter(/databases/$(database)/documents/limits/$(request.auth.uid)).data.t == request.time;
+      allow update: if signed() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['plays'])
+        && request.resource.data.plays == resource.data.plays + 1;
+      allow delete: if me(resource.data.uid) || isAdmin();
+    }
+    match /postCodes/{pid} {
+      allow get: if true;
+      allow create: if signed() && request.resource.data.keys().hasOnly(['uid', 'code'])
+        && request.resource.data.uid == request.auth.uid && str(request.resource.data.code, 5, 700000)
+        && !exists(/databases/$(database)/documents/posts/$(pid))
+        && getAfter(/databases/$(database)/documents/posts/$(pid)).data.uid == request.auth.uid;
+      allow delete: if me(resource.data.uid) || isAdmin();
+    }
+    // 도배 방지: 10초에 한 번만 올릴 수 있다
+    match /limits/{uid} {
+      allow read: if me(uid);
+      allow create: if me(uid) && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+      allow update: if me(uid) && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time
+        && request.time > resource.data.t + duration.value(10, 's');
+    }
+    // 운영자: 콘솔에서 admins/{uid} 문서를 직접 만든다
+    match /admins/{uid} { allow get: if me(uid); }
+  }
+}
