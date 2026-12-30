@@ -147,6 +147,7 @@ dialog a{color:#a3172f;font-weight:700}
 <script src="config.js"></script>
 <script src="samples.js"></script>
 <script>
+'use strict'; // 블록 안 함수가 window.open 같은 브라우저 기능을 덮어쓰지 않게 한다
 {
 const $=i=>document.getElementById(i), SMP=window.PIANO_SAMPLES||{};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
