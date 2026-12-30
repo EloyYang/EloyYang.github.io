@@ -101,6 +101,7 @@ dialog a{color:#a3172f;font-weight:700}
       <div class="seg" id="mode"><button data-v="wait" title="맞는 건반을 누를 때까지 멈춰 있습니다">연습</button><button data-v="game" title="박자에 맞춰 칩니다">게임</button><button data-v="listen" title="자동으로 연주합니다">듣기</button></div>
       <select id="level" aria-label="난이도"><option value="easy">쉬움 (멜로디)</option><option value="mid">보통 (양손 2음)</option><option value="full">그대로</option></select>
       <select id="speed" aria-label="속도"><option value=".5">0.5배</option><option value=".75">0.75배</option><option value="1" selected>1배</option><option value="1.25">1.25배</option></select>
+      <label class="ck" id="holdL" title="긴 음을 끝까지 눌러야 완성됩니다"><input type="checkbox" id="hold" checked>길게 누르기</label>
       <label class="ck" id="origL"><input type="checkbox" id="orig" checked>원곡 소리</label>
       <button id="close" class="sub">닫기</button>
       <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="재생 위치">
@@ -130,7 +131,7 @@ dialog a{color:#a3172f;font-weight:700}
       <button id="more" class="sub" hidden>더 보기</button>
     </div>
     <h2>조작법</h2>
-    <ul class="help"><li id="help1"></li><li>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게</li><li>스페이스바는 페달, 화살표 ← →는 옥타브</li><li>마우스는 클릭하거나 끌어서 연주하고, 건반 아래쪽일수록 세게</li></ul>
+    <ul class="help"><li id="help1"></li><li>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게</li><li>가운데 줄이 있는 긴 노트는 줄이 끝날 때까지 꾹 누르기</li><li>스페이스바는 페달, 화살표 ← →는 옥타브</li><li>마우스는 클릭하거나 끌어서 연주하고, 건반 아래쪽일수록 세게</li></ul>
     <p>피아노 음원: Salamander Grand Piano, Alexander Holm (CC BY 3.0). 음 분석: Spotify Basic Pitch (Apache 2.0).</p>
   </aside>
 </main>
@@ -415,13 +416,17 @@ function chart(notes,level){
     const seen=new Set(); last=g[0][0];
     for(const n of p){ let m=n[2]+sh; while(m<HOME) m+=12; while(m>=HOME+SPAN) m-=12; if(seen.has(m)) continue; seen.add(m); res.push({t:level==='full'?n[0]:g[0][0],d:n[1],m,v:n[3],s:0}) }
   }
+  if(level!=='full'){ // 쉬움은 한 음씩, 보통은 손마다 한 음씩 누르므로 다음 음이 나오기 전에 뗄 수 있게 길이를 맞춘다
+    const next={}; for(let i=res.length-1;i>=0;i--){ const n=res[i],k=level==='mid'&&n.m<HOME+12?'L':'R',q=next[k]; if(q&&q.t-n.t>.05) n.d=Math.min(n.d,Math.max(.05,q.t-n.t-.04)); if(!q||q.t-n.t>.05) next[k]=n }
+  }
   const prev={}; for(const n of res){ const q=prev[n.m]; if(q&&q.t+q.d>n.t-.05) q.d=Math.max(.05,n.t-q.t-.05); prev[n.m]=n }
+  for(const n of res) n.long=n.d>=.55;
   return res;
 }
 
 /* ---------- 진행 ---------- */
 const S={song:null,mode:'wait',level:'easy',speed:1,playing:false,t:0,chart:[],end:0,i:0}; let bgm=null, st;
-const zero=()=>({p:0,g:0,k:0,miss:0,wrong:0,combo:0,max:0}); st=zero();
+const zero=()=>({p:0,g:0,k:0,miss:0,wrong:0,held:0,short:0,combo:0,max:0}); st=zero();
 let auto=[], fx=[];
 function open(s,mode){
   halt(); S.song=s; S.mode=mode; base=HOME; $('bar').hidden=false; $('hint').hidden=true; $('name').textContent=s.title;
@@ -432,42 +437,54 @@ function shut(){ halt(); S.song=null; $('bar').hidden=true; $('hud').hidden=$('r
 function prep(){
   S.chart=S.mode==='listen'?S.song.notes.map(n=>({t:n[0],d:n[1],m:n[2],v:n[3],s:0})):chart(S.song.notes,S.level);
   S.end=Math.max(1,...S.chart.slice(-60).map(n=>n.t+n.d)); $('seek').max=S.end; seek(0,true);
-  for(const b of $('mode').children) b.setAttribute('aria-pressed',b.dataset.v===S.mode); $('level').hidden=S.mode==='listen';
+  for(const b of $('mode').children) b.setAttribute('aria-pressed',b.dataset.v===S.mode); $('level').hidden=$('holdL').hidden=S.mode==='listen';
 }
 function seek(t,fresh){
   S.t=fresh?-2:t; st=zero(); auto.forEach(x=>stop(x.x)); auto=[];
-  for(const n of S.chart) n.s=n.t<t-.01?2:0; S.i=S.chart.findIndex(n=>!n.s); if(S.i<0) S.i=S.chart.length;
+  for(const n of S.chart) { n.s=n.t<t-.01?2:0; n.h='' } S.i=S.chart.findIndex(n=>!n.s); if(S.i<0) S.i=S.chart.length;
   if(S.mode!=='game'&&fresh) S.t=S.chart.length?Math.max(-.6,S.chart[0].t-1.5):0;
   if(bgm) bgm.pause(); $('seek').value=Math.max(0,S.t); $('res').hidden=true;
 }
 function begin(){ wake(); if(S.t>=S.end) seek(0,true); S.playing=true; $('go').textContent='일시정지'; $('hud').hidden=S.mode==='listen'; $('res').hidden=true; if(S.mode!=='listen'&&S.t<=(S.chart[0]?.t??0)) S.perf=trails.length?now():now() }
-function halt(){ S.playing=false; $('go').textContent=S.t>0?'이어서':'시작'; if(bgm) bgm.pause(); auto.forEach(x=>stop(x.x)); auto=[] }
+function halt(){ S.playing=false; for(const n of S.chart) if(n.h==='on') n.h='done'; $('go').textContent=S.t>0?'이어서':'시작'; if(bgm) bgm.pause(); auto.forEach(x=>stop(x.x)); auto=[] }
 function toggle(){ S.playing?halt():begin() }
 function done(){
   halt(); $('go').textContent='다시'; S.t=S.end+1; if(S.mode==='listen') return;
   const n=S.chart.length,r=$('res'); r.textContent='';
   const h=document.createElement('b'),p=document.createElement('p'),d=document.createElement('div'); d.className='row';
-  if(S.mode==='game'){ h.textContent=Math.round((st.p+st.g*.7+st.k*.4)/Math.max(1,st.p+st.g+st.k+st.miss)*100)+'점'; p.textContent=`딱 ${st.p}, 좋아 ${st.g}, 아슬 ${st.k}, 놓침 ${st.miss}. 최고 ${st.max}연속` }
-  else { h.textContent='끝까지 쳤어요'; p.textContent=`음 ${n}개를 치는 동안 잘못 누른 건반은 ${st.wrong}번입니다` }
+  if(S.mode==='game'){ const all=$('hold').checked?S.chart.filter(x=>x.long&&x.s!==2).length:0,q=Math.min(all,st.held); h.textContent=Math.round((st.p+st.g*.7+st.k*.4+q*.5)/Math.max(1,st.p+st.g+st.k+st.miss+all*.5)*100)+'점'; p.textContent=`딱 ${st.p}, 좋아 ${st.g}, 아슬 ${st.k}, 놓침 ${st.miss}. 최고 ${st.max}연속`+(all?`. 길게 누르기 ${all}개 중 ${q}개 성공`:'') }
+  else { h.textContent='끝까지 쳤어요'; p.textContent=`음 ${n}개를 치는 동안 잘못 누른 건반은 ${st.wrong}번`+(st.short?`, 일찍 뗀 긴 음은 ${st.short}번`:'')+'입니다' }
   const mk=(t,c,f)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=f;d.append(b)}; mk('다시 치기','',()=>{seek(0,true);begin()});
   if(S.mode==='wait') mk('게임으로 도전','sub',()=>{S.mode='game';prep();begin()});
   const mineNow=trails.filter(x=>x.t>=S.perf); if(mineNow.length) mk('내 연주 저장','sub',e=>{ keep(mineNow,S.song.title+' (내 연주)'); e.currentTarget.disabled=true });
   r.append(h,p,d); r.hidden=false;
 }
+/* 긴 음: 누르면 h='on', 끝까지 누르면 'done', 일찍 떼면 게임은 'short', 연습은 'lost'(다시 누를 때까지 멈춤). 페달로 울림을 이어도 누른 것으로 본다 */
+const slack=n=>Math.max(.2*S.speed,n.d*.3), hit=n=>{ n.s=1; if(n.long&&$('hold').checked) n.h='on' };
+function endHold(n){
+  if(n.t+n.d-S.t<=slack(n)){ n.h='done'; st.held++; pop(n.m,'꾹!') }
+  else { st.short++; n.h=S.mode==='wait'?'lost':'short'; pop(n.m,S.mode==='wait'?'더 길게':'짧아요') }
+}
 function judge(m){
   if(!S.playing||S.mode==='listen') return;
+  for(const n of S.chart) if(n.h==='on'&&n.m===m) endHold(n);
+  const lost=S.chart.filter(n=>n.h==='lost');
+  if(lost.length){ const a=lost.find(n=>n.m===m); if(a){ a.h='on'; return }
+    const f=S.chart.find(n=>!n.s); if(f&&S.chart.some(n=>!n.s&&n.m===m&&n.t-f.t<.07)){ lost.forEach(n=>n.h='short'); S.t=Math.max(S.t,f.t) } }
   const c=S.chart.filter(n=>!n.s&&n.m===m&&Math.abs(n.t-S.t)<.6);
-  if(S.mode==='wait'){ const f=S.chart.find(n=>!n.s),n=c.find(n=>n.t-f.t<.07&&n.t-S.t<.35); if(n){ n.s=1; st.p++; pop(m,'') } else { st.wrong++; st.combo=0 } return }
+  if(S.mode==='wait'){ const f=S.chart.find(n=>!n.s),n=c.find(n=>n.t-f.t<.07&&n.t-S.t<.35); if(n){ hit(n); st.p++; pop(m,'') } else { st.wrong++; st.combo=0 } return }
   const n=c.sort((a,b)=>Math.abs(a.t-S.t)-Math.abs(b.t-S.t))[0], d=n?Math.abs(n.t-S.t)/S.speed:9;
   if(d>.2){ st.wrong++; return }
-  n.s=1; st.combo++; st.max=Math.max(st.max,st.combo); if(d<.065){st.p++;pop(m,'딱!')}else if(d<.13){st.g++;pop(m,'좋아')}else{st.k++;pop(m,'아슬')}
+  hit(n); st.combo++; st.max=Math.max(st.max,st.combo); if(d<.065){st.p++;pop(m,'딱!')}else if(d<.13){st.g++;pop(m,'좋아')}else{st.k++;pop(m,'아슬')}
 }
 const pop=(m,t)=>{ fx.push({m,t,at:now()}); if(fx.length>30) fx.shift() };
 let lastF=now();
 function tick(){
   const n0=now(),dt=Math.min(.25,n0-lastF); lastF=n0;
   if(S.playing){
-    if(S.mode==='wait'){ const f=S.chart.find(n=>!n.s); S.t=f?Math.min(S.t+dt*S.speed,Math.max(S.t,f.t)):S.t+dt*S.speed }
+    for(const n of S.chart) if(n.h==='on'){ if(S.t>=n.t+n.d||!ring.has(n.m)) endHold(n) }
+    if(S.mode==='wait'&&S.chart.some(n=>n.h==='lost')){ /* 긴 음을 다시 누를 때까지 기다린다 */ }
+    else if(S.mode==='wait'){ const f=S.chart.find(n=>!n.s); S.t=f?Math.min(S.t+dt*S.speed,Math.max(S.t,f.t)):S.t+dt*S.speed }
     else {
       S.t+=dt*S.speed;
       if(bgm&&S.t>=0){ bgm.volume=$('orig').checked?(S.mode==='listen'?.5:.75):0; bgm.playbackRate=S.speed;
@@ -485,7 +502,7 @@ let shown='';
 function lit(force){
   const a=new Set(ring.keys()),b=new Set();
   if(S.song){ if(S.mode==='listen'){ if(S.playing) for(const n of S.chart){ if(n.t>S.t) break; if(n.t+n.d>S.t) a.add(n.m) } }
-    else { const f=S.chart.find(n=>!n.s); if(f&&f.t-S.t<1) for(const n of S.chart) if(!n.s&&n.t>=f.t&&n.t-f.t<.07) b.add(n.m) } }
+    else { const f=S.chart.find(n=>!n.s),lost=S.chart.filter(n=>n.h==='lost'); if(lost.length) lost.forEach(n=>b.add(n.m)); else if(f&&f.t-S.t<1) for(const n of S.chart) if(!n.s&&n.t>=f.t&&n.t-f.t<.07) b.add(n.m) } }
   const key=[...a]+'|'+[...b]; if(key===shown&&!force) return; shown=key;
   for(const m in els){ els[m].classList.toggle('on',a.has(+m)); els[m].classList.toggle('next',b.has(+m)&&!a.has(+m)) }
 }
@@ -497,8 +514,8 @@ function draw(){
   if(!S.song){ for(const n of trails){ g.globalAlpha=.35+.65*n.v; const e=n.e||t,y=h-(t-n.t)*pps; if(h-(t-e)*pps<0) continue; bar(n.m,y,(e-n.t)*pps,'#eab042') } g.globalAlpha=1 }
   if(S.song){
     const v=pps/S.speed; for(const n of S.chart){ if(n.t>S.t+2.7*S.speed) break; if(n.t+n.d<S.t) continue;
-      const hh=Math.max(24,n.d*v-3),y=h-(n.t-S.t)*v-hh,b=black(n.m),ok=n.s===1&&(S.mode!=='listen'||n.t<=S.t); if(S.mode==='wait'&&ok) continue; if(n.s===2) continue;
-      g.globalAlpha=n.s===-1?.3:1; bar(n.m,y,hh,ok?'#eab042':b?'#1b1211':hands&&S.mode!=='listen'&&n.m-base<12?'#a9cfe0':'#fbf6ea',S.mode==='listen'?'':LAB[n.m-base],ok||!b?'#1b1514':'#fbf6ea'); if(b&&!ok&&geo[n.m]){ g.strokeStyle='#d9a9a0'; g.lineWidth=1.5; g.stroke() } g.globalAlpha=1 }
+      let hh=Math.max(24,n.d*v-3); const y=h-(n.t-S.t)*v-hh,live=n.h==='on'||n.h==='lost'; if(live) hh=Math.max(24,Math.min(hh,h-5-y)); const b=black(n.m),ok=n.s===1&&(S.mode!=='listen'||n.t<=S.t); if(S.mode!=='listen'&&n.s===1&&!live&&n.h!=='short') continue; if(n.s===2) continue;
+      g.globalAlpha=n.s===-1||n.h==='short'?.3:1; bar(n.m,live&&hh===24?Math.min(y,h-29):y,hh,ok&&n.h!=='lost'?'#eab042':b?'#1b1211':hands&&S.mode!=='listen'&&n.m-base<12?'#a9cfe0':'#fbf6ea',S.mode==='listen'?'':LAB[n.m-base],(ok&&n.h!=='lost')||!b?'#1b1514':'#fbf6ea'); if(n.long&&n.s!==2&&S.mode!=='listen'&&$('hold').checked&&geo[n.m]&&hh>44){ const k=geo[n.m]; g.fillStyle=ok&&n.h!=='lost'?'#fff':'#b8791a'; g.fillRect(k.x+k.w/2-1.5,y+8,3,hh-38) } if(live&&geo[n.m]){ const k=geo[n.m]; g.strokeStyle='#fff'; g.lineWidth=2.5; g.beginPath(); g.roundRect(k.x+2,y,k.w-4,hh,6); g.stroke() } if(b&&!ok&&geo[n.m]){ g.strokeStyle='#d9a9a0'; g.lineWidth=1.5; g.stroke() } g.globalAlpha=1 }
     g.fillStyle='#eab042'; g.fillRect(0,h-3,w,3);
   }
   g.textAlign='center'; fx=fx.filter(f=>t-f.at<.6); for(const f of fx){ const k=geo[f.m]; if(!k) continue; const a=(t-f.at)/.6; g.globalAlpha=1-a; g.strokeStyle='#ffe2a0'; g.lineWidth=4; g.beginPath(); g.arc(k.x+k.w/2,h-4,12+a*40,Math.PI,0); g.stroke(); g.font='700 20px "IBM Plex Sans KR",sans-serif'; g.lineWidth=5; g.strokeStyle='#3a0a13'; g.fillStyle='#fff'; const fxX=clamp(k.x+k.w/2,28,w-28); g.strokeText(f.t,fxX,h-52-a*24); g.fillText(f.t,fxX,h-52-a*24); g.globalAlpha=1 }
@@ -511,6 +528,8 @@ setInterval(tick,8);
 $('go').onclick=toggle; $('close').onclick=shut;
 $('mode').onclick=e=>{ const v=e.target.dataset.v; if(!v) return; halt(); S.mode=v; if(v!=='listen'){base=HOME} prep(); layout(); $('hud').hidden=true; $('go').textContent='시작' };
 $('level').onchange=e=>{ halt(); S.level=e.target.value; prep(); $('go').textContent='시작' };
+$('hold').onchange=()=>{ if(!$('hold').checked) for(const n of S.chart) if(n.h==='on'||n.h==='lost') n.h='done'; try{ localStorage.setItem('keyboard-piano-hold',$('hold').checked?'1':'0') }catch(e){} };
+try{ $('hold').checked=localStorage.getItem('keyboard-piano-hold')!=='0' }catch(e){}
 $('speed').onchange=e=>S.speed=+e.target.value;
 $('seek').oninput=e=>{ const p=S.playing; seek(+e.target.value); if(p) begin(); else $('go').textContent='이어서' };
 $('keys').onchange=e=>{ halt(); offAll(); setKeys(e.target.value); try{ localStorage.setItem('keyboard-piano-keys',e.target.value) }catch(x){} if(S.song) prep(); layout() };
