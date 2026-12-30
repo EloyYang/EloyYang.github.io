@@ -26,6 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 header{display:flex;align-items:center;gap:8px 12px;padding:8px 16px;color:var(--ivory);flex-wrap:wrap}
 h1{font-size:20px;line-height:1.1;margin:0 auto 0 0;font-weight:700}
 header button,header select{background:#2e2624;border:0}
+header #ped[aria-pressed=true]{background:var(--brass);color:var(--ink)}#ped{touch-action:none;user-select:none;-webkit-user-select:none}
 #howto{display:inline-block;max-width:560px}
 header button[aria-pressed=true]{background:var(--ivory);color:var(--ink)}
 #rec::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#e5484d;margin-right:8px;vertical-align:-1px}
@@ -89,6 +90,7 @@ dialog a{color:#a3172f;font-weight:700}
   <h1>키보드 피아노</h1>
   <select id="keys" aria-label="건반 배열"><option value="hands">양손 배열</option><option value="rows">위아래 배열</option></select>
   <button id="oct" title="화살표 ← → 또는 마우스 휠">옥타브 0</button>
+  <button id="ped" aria-pressed="false" title="스페이스바를 누르고 있는 동안 소리가 이어집니다">페달</button>
   <button id="rec" aria-pressed="false">녹음</button>
   <button id="lib" aria-pressed="true">곡 목록</button>
   <button id="acc" hidden>Google 로그인</button>
@@ -108,7 +110,7 @@ dialog a{color:#a3172f;font-weight:700}
     </div>
     <div id="stage">
       <canvas id="cv"></canvas>
-      <div id="hint"><div><b>아무 건반이나 눌러 보세요</b><span id="howto"></span><br>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게 울립니다</div></div>
+      <div id="hint"><div><b>아무 건반이나 눌러 보세요</b><span id="howto"></span><br>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게 울립니다<br>스페이스바를 누르고 있으면 페달처럼 소리가 이어집니다</div></div>
       <div id="hud" hidden></div>
       <div id="res" hidden></div>
     </div>
@@ -131,7 +133,7 @@ dialog a{color:#a3172f;font-weight:700}
       <button id="more" class="sub" hidden>더 보기</button>
     </div>
     <h2>조작법</h2>
-    <ul class="help"><li id="help1"></li><li>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게</li><li>가운데 줄이 있는 긴 노트는 줄이 끝날 때까지 꾹 누르기</li><li>스페이스바는 페달, 화살표 ← →는 옥타브</li><li>마우스는 클릭하거나 끌어서 연주하고, 건반 아래쪽일수록 세게</li></ul>
+    <ul class="help"><li id="help1"></li><li>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게</li><li>가운데 줄이 있는 긴 노트는 줄이 끝날 때까지 꾹 누르기</li><li>스페이스바를 누르고 있는 동안 페달을 밟은 것처럼 소리가 이어지고, 떼면 멈춤</li><li>화살표 ← →는 옥타브</li><li>마우스는 클릭하거나 끌어서 연주하고, 건반 아래쪽일수록 세게</li></ul>
     <p>피아노 음원: Salamander Grand Piano, Alexander Holm (CC BY 3.0). 음 분석: Spotify Basic Pitch (Apache 2.0).</p>
   </aside>
 </main>
@@ -163,6 +165,10 @@ const clock=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s
 /* ---------- 소리 ---------- */
 const AC=new (window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});
 const out=AC.createDynamicsCompressor(); out.threshold.value=-14; out.connect(AC.destination);
+// 페달을 밟으면 열린 현들이 함께 울리는 느낌을 잔향으로 더한다
+const bus=AC.createGain(),wet=AC.createGain(),room=AC.createConvolver(); wet.gain.value=0;
+{ const n=Math.round(AC.sampleRate*2.4),ir=AC.createBuffer(2,n,AC.sampleRate); for(let c=0;c<2;c++){ const d=ir.getChannelData(c); let y=0; for(let i=0;i<n;i++){ y+=.22*((Math.random()*2-1)-y); d[i]=y*Math.exp(-i/AC.sampleRate*2.6)*Math.min(1,i/400) } } room.buffer=ir }
+bus.connect(out); bus.connect(wet).connect(room).connect(out);
 const buf={};
 Promise.all(Object.entries(SMP).map(async([m,b])=>{
   const a=await AC.decodeAudioData(bin(b).buffer),d=a.getChannelData(0); let i=0; while(i<d.length&&Math.abs(d[i])<.004)i++;
@@ -174,10 +180,10 @@ function voice(m,v=.8,when=0,dur){
   if(best===undefined) return null;
   const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),t=Math.max(AC.currentTime,when);
   s.buffer=buf[best].a; s.playbackRate.value=2**((m-best)/12);
-  g.gain.setValueAtTime(1.5*(.15+.85*v*v),t); f.type='lowpass'; f.Q.value=.3; f.frequency.value=Math.min(20000,900+440*2**((m-69)/12)*2+17000*v*v); s.connect(f).connect(g).connect(out); s.start(t,buf[best].o);
+  g.gain.setValueAtTime(1.5*(.15+.85*v*v),t); f.type='lowpass'; f.Q.value=.3; f.frequency.value=Math.min(20000,900+440*2**((m-69)/12)*2+17000*v*v); s.connect(f).connect(g).connect(bus); s.start(t,buf[best].o);
   const x={s,g}; if(dur) stop(x,t+dur); return x;
 }
-function stop(x,t=AC.currentTime){ if(!x) return; x.g.gain.setTargetAtTime(0,t,.09); x.s.stop(t+.7) }
+function stop(x,t=AC.currentTime,soft){ if(!x) return; x.g.gain.setTargetAtTime(0,t,soft?.16:.09); x.s.stop(t+1.2) }
 
 /* ---------- 건반 ---------- */
 const ROWS={KeyZ:0,KeyS:1,KeyX:2,KeyD:3,KeyC:4,KeyV:5,KeyG:6,KeyB:7,KeyH:8,KeyN:9,KeyJ:10,KeyM:11,KeyQ:12,Digit2:13,KeyW:14,Digit3:15,KeyE:16,KeyR:17,Digit5:18,KeyT:19,Digit6:20,KeyY:21,Digit7:22,KeyU:23,KeyI:24,Digit9:25,KeyO:26,Digit0:27,KeyP:28,BracketLeft:29,Equal:30,BracketRight:31,Comma:12,KeyL:13,Period:14,Semicolon:15,Slash:16};
@@ -223,9 +229,9 @@ function on(id,m,v=.8){
   judge(m);
 }
 function off(id){ const m=held.get(id); if(m===undefined) return; held.delete(id); if(!pedal&&![...held.values()].includes(m)) finish(m) }
-function finish(m){ const r=ring.get(m); if(!r) return; stop(r.x); r.n.e=now(); ring.delete(m) }
-function offAll(){ pedal=false; touch.clear(); held.clear(); [...ring.keys()].forEach(finish) }
-function setPedal(p){ pedal=p; if(!p) for(const m of [...ring.keys()]) if(![...held.values()].includes(m)) finish(m) }
+function finish(m,soft){ const r=ring.get(m); if(!r) return; stop(r.x,undefined,soft); r.n.e=now(); ring.delete(m) }
+function offAll(){ setPedal(false); touch.clear(); held.clear(); [...ring.keys()].forEach(m=>finish(m)) }
+function setPedal(p){ if(p) wake(); if(p!==pedal){ $('ped').setAttribute('aria-pressed',p); wet.gain.setTargetAtTime(p?.5:0,AC.currentTime,p?.05:.18) } pedal=p; if(!p) for(const m of [...ring.keys()]) if(![...held.values()].includes(m)) finish(m,true) }
 
 const typing=e=>e.target.matches?.('input[type=text]')||document.querySelector('dialog[open]');
 // 일반 키보드는 누르는 세기를 알려 주지 않으므로 왼쪽 Shift 는 여리게, 오른쪽 Shift 는 세게로 쓴다
@@ -245,6 +251,7 @@ addEventListener('blur',offAll);
 addEventListener('click',e=>{ const b=e.target.closest?.('button,input[type=checkbox]'); if(b&&e.detail) b.blur() });
 document.addEventListener('change',e=>{ if(e.target.matches('select,input[type=range]')) e.target.blur() });
 
+{ const b=$('ped'); b.onpointerdown=e=>{ e.preventDefault(); b.setPointerCapture(e.pointerId); setPedal(true) }; b.onpointerup=b.onpointercancel=()=>setPedal(false); b.oncontextmenu=e=>e.preventDefault() }
 const P=$('piano');
 function at(e){
   const r=P.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top-7,h=P.clientHeight; if(y<0||y>h) return null; let hit=null;
@@ -445,7 +452,7 @@ function seek(t,fresh){
   if(S.mode!=='game'&&fresh) S.t=S.chart.length?Math.max(-.6,S.chart[0].t-1.5):0;
   if(bgm) bgm.pause(); $('seek').value=Math.max(0,S.t); $('res').hidden=true;
 }
-function begin(){ wake(); if(S.t>=S.end) seek(0,true); S.playing=true; $('go').textContent='일시정지'; $('hud').hidden=S.mode==='listen'; $('res').hidden=true; if(S.mode!=='listen'&&S.t<=(S.chart[0]?.t??0)) S.perf=trails.length?now():now() }
+function begin(){ wake(); document.activeElement?.blur?.(); if(S.t>=S.end) seek(0,true); S.playing=true; $('go').textContent='일시정지'; $('hud').hidden=S.mode==='listen'; $('res').hidden=true; if(S.mode!=='listen'&&S.t<=(S.chart[0]?.t??0)) S.perf=trails.length?now():now() }
 function halt(){ S.playing=false; for(const n of S.chart) if(n.h==='on') n.h='done'; $('go').textContent=S.t>0?'이어서':'시작'; if(bgm) bgm.pause(); auto.forEach(x=>stop(x.x)); auto=[] }
 function toggle(){ S.playing?halt():begin() }
 function done(){
