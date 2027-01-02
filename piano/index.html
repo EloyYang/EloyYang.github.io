@@ -79,11 +79,12 @@ dialog{border:0;border-radius:14px;background:var(--ivory);color:var(--ink);widt
 dialog::backdrop{background:#0009}
 dialog h2{margin:0 0 10px;font-size:22px;line-height:1.2}
 dialog ol{padding-left:22px;margin:8px 0 14px}dialog li{margin:5px 0}
+.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}.rng label{font-size:14px}.rng input[type=text]{display:block;width:84px;font-variant-numeric:tabular-nums}.rng .t{background:none;color:var(--ink);text-decoration:underline;padding:0 6px}
 dialog a{color:#a3172f;font-weight:700}
 #tab{margin:4px 0 12px}#tab button{flex:1}#board .row{flex-wrap:nowrap}#find{flex:1}#more{width:100%}
 #yt{aspect-ratio:16/9;max-height:42vh;width:100%;background:#000;margin-bottom:12px}#yt iframe{width:100%;height:100%;border:0;display:block}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 14px}.meter i{display:block;height:100%;width:0;background:#a3172f}
-#msg{position:fixed;pointer-events:none;left:50%;top:158px;transform:translateX(-50%);background:var(--ink);color:var(--ivory);border:1.5px solid var(--brass);padding:10px 18px;border-radius:10px;z-index:20;max-width:calc(100vw - 32px)}
+#msg{position:fixed;inset:auto;margin:0;pointer-events:none;left:50%;top:158px;transform:translateX(-50%);background:var(--ink);color:var(--ivory);border:1.5px solid var(--brass);padding:10px 18px;border-radius:10px;z-index:20;max-width:calc(100vw - 32px)}
 </style>
 </head>
 <body>
@@ -135,7 +136,7 @@ dialog a{color:#a3172f;font-weight:700}
     </div>
     <h2>조작법</h2>
     <ul class="help"><li id="help1"></li><li>왼쪽 Shift를 누른 채 치면 살살, 오른쪽 Shift를 누른 채 치면 세게</li><li>가운데 줄이 있는 긴 노트는 줄이 끝날 때까지 꾹 누르기</li><li>스페이스바를 누르고 있는 동안 페달을 밟은 것처럼 소리가 이어지고, 떼면 멈춤</li><li>화살표 ← →는 옥타브</li><li>마우스는 클릭하거나 끌어서 연주하고, 건반 아래쪽일수록 세게</li></ul>
-    <p>피아노 음원: Salamander Grand Piano, Alexander Holm (CC BY 3.0). 음 분석: Spotify Basic Pitch (Apache 2.0).</p>
+    <p>피아노 음원: Salamander Grand Piano, Alexander Holm (CC BY 3.0). 음 분석: Transkun, Yujia Yan (MIT), Spotify Basic Pitch (Apache 2.0).</p>
   </aside>
 </main>
 
@@ -144,14 +145,23 @@ dialog a{color:#a3172f;font-weight:700}
   <div id="yt" hidden></div>
   <div id="capHow"></div>
   <input type="text" id="capName" aria-label="곡 이름" placeholder="곡 이름">
-  <div id="capRun" hidden><div id="capS" style="margin-top:12px"></div><div class="meter"><i id="capM"></i></div></div>
-  <div class="row" style="margin-top:14px"><button id="capGo">소리 받기 시작</button><button id="capEnd" hidden>끝내고 가이드 만들기</button><button id="capX" class="sub">취소</button></div>
+  <div class="rng" id="capR"><label>시작<input type="text" id="capA" inputmode="numeric" autocomplete="off"></label><button type="button" class="sub" id="capAN">지금 위치</button><label>끝<input type="text" id="capB" inputmode="numeric" autocomplete="off"></label><button type="button" class="sub" id="capBN">지금 위치</button><button type="button" class="t" id="capAll">전체</button></div>
+  <div id="capRun" hidden><div id="capS" style="margin-top:12px;font-weight:700"></div><div class="meter"><i id="capM"></i></div><div id="capL" style="font-size:14px"></div></div>
+  <div class="row" style="margin-top:14px"><button id="capGo">소리 받기 시작</button><button id="capEnd" hidden>여기까지만 분석</button><button id="capX" class="sub">취소</button></div>
+</dialog>
+<dialog id="range">
+  <h2>추출할 구간</h2>
+  <audio id="rgP" controls style="width:100%"></audio>
+  <input type="text" id="rgName" aria-label="곡 이름" placeholder="곡 이름" style="margin-top:10px">
+  <div class="rng" id="rgR"><label>시작<input type="text" id="rgA" inputmode="numeric" autocomplete="off"></label><button type="button" class="sub" id="rgAN">지금 위치</button><label>끝<input type="text" id="rgB" inputmode="numeric" autocomplete="off"></label><button type="button" class="sub" id="rgBN">지금 위치</button><button type="button" class="t" id="rgAll">전체</button></div>
+  <label style="display:block;margin-top:12px">분석 방식<br><select id="rgQ"><option value="fine">정밀 (피아노에 가장 정확)</option><option value="fast">빠르게 (정확도 낮음)</option></select></label>
+  <div class="row" style="margin-top:14px"><button id="rgGo">음 추출하기</button><button id="rgX" class="sub">취소</button></div>
 </dialog>
 <dialog id="pub"><h2>모두의 연주에 올리기</h2><p>제목, 닉네임, 연주가 누구에게나 공개됩니다. 구글 이름과 이메일은 공개되지 않습니다.</p><label>제목<input type="text" id="pubT" maxlength="80"></label><label style="display:block;margin-top:10px">닉네임<input type="text" id="pubN" maxlength="20" autocomplete="off"></label><div class="row" style="margin-top:14px"><button id="pubB">올리기</button><button id="pubX" class="sub">취소</button></div></dialog>
 <dialog id="me"><h2>내 계정</h2><p id="meS"></p><div class="row"><button id="meOut">로그아웃</button><button id="meX" class="sub">닫기</button></div></dialog>
 <dialog id="work"><h2>음을 찾는 중</h2><div id="workS">준비하고 있습니다</div><div class="meter"><i id="workM"></i></div><button id="workX" class="sub">취소</button></dialog>
 <dialog id="share"><h2>연주 공유</h2><div id="shareS"></div><input type="text" id="shareC" readonly aria-label="공유 코드" style="margin:10px 0"><div class="row"><button id="shareB">복사</button><button id="shareF" class="sub">파일로 저장</button><button id="shareX" class="sub">닫기</button></div></dialog>
-<div id="msg" role="status" hidden></div>
+<div id="msg" role="status" popover="manual" hidden></div>
 
 <script src="config.js"></script>
 <script src="samples.js"></script>
@@ -160,7 +170,7 @@ dialog a{color:#a3172f;font-weight:700}
 {
 const $=i=>document.getElementById(i), SMP=window.PIANO_SAMPLES||{};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-let msgT; const say=(t,ms=4500)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').hidden=true,ms)};
+let msgT; const say=(t,ms=4500)=>{const m=$('msg'),pop=f=>{try{m[f]?.()}catch(e){}};m.textContent=t;m.hidden=false;pop('hidePopover');pop('showPopover');clearTimeout(msgT);msgT=setTimeout(()=>{pop('hidePopover');m.hidden=true},ms)};
 const clock=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- 소리 ---------- */
@@ -278,7 +288,7 @@ const BUILT=[
   {id:'b2',title:'환희의 송가 · 베토벤',from:'기본 곡',notes:score(.46,OD+'E4:1.5 D4:.5 D4:2 '+OD+'D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 '+OD+'D4:1.5 C4:.5 C4:2')},
   {id:'b3',title:'엘리제를 위하여 앞부분 · 베토벤',from:'기본 곡',notes:score(.17,'E5 D#5 '+FE+'B4:2 r E4 G#4 B4 C5:2 r E4 E5 D#5 '+FE+'B4:2 r E4 C5 B4 A4:5','r:2 '+FL+'A2 E3 A3 r:3 '+FL+'A2 E3 A3:3')}
 ];
-const LS='keyboard-piano-songs'; let mine=[]; const audio=new Map();
+const LS='keyboard-piano-songs'; let mine=[]; const audio=new Map(), raw=new Map();
 const clean=a=>(Array.isArray(a)?a:[]).map(n=>[+n[0],clamp(+n[1],.04,30),Math.round(n[2]),clamp(+n[3]||.7,.1,1)]).filter(n=>n.every(Number.isFinite)&&n[0]>=0&&n[0]<7200&&n[2]>=21&&n[2]<=108).sort((x,y)=>x[0]-y[0]).slice(0,30000);
 try{ mine=JSON.parse(localStorage.getItem(LS)||'[]').map(s=>({id:String(s.id),title:String(s.title),from:String(s.from),cloud:s.cloud?String(s.cloud):undefined,notes:clean(s.notes)})) }catch(e){}
 function save(){ try{ localStorage.setItem(LS,JSON.stringify(mine.map(s=>({...s,notes:s.notes.map(n=>n.map(v=>Math.round(v*1000)/1000))})))) }catch(e){ say('저장 공간이 부족해 이 곡은 창을 닫으면 사라집니다. 공유에서 파일로 저장해 두세요') } }
@@ -299,8 +309,9 @@ function list(){
   $('songs').textContent='';   for(const s of [...mine,...BUILT]){
     const bt=[['따라 치기','',()=>follow(s)],['듣기','sub',()=>hear(s)]];
     if(mine.includes(s)&&!s.from.startsWith('공유받은')&&!s.from.startsWith('모두의')) bt.push(['올리기','t',()=>publish(s)]);
+    if(raw.has(s.id)) bt.push(['다시 추출','t',()=>openRange(raw.get(s.id).ab,s.title,raw.get(s.id).from)]);
     bt.push(['코드','t',()=>share(s)]);
-    if(mine.includes(s)) bt.push(['삭제','t',()=>{ if(S.song===s) shut(); mine=mine.filter(o=>o!==s); const u=audio.get(s.id); if(u){URL.revokeObjectURL(u);audio.delete(s.id)} save(); list(); if(s.cloud) cloudDel(s) },1]);
+    if(mine.includes(s)) bt.push(['삭제','t',()=>{ if(S.song===s) shut(); mine=mine.filter(o=>o!==s); const u=audio.get(s.id); if(u){URL.revokeObjectURL(u);audio.delete(s.id)} raw.delete(s.id); save(); list(); if(s.cloud) cloudDel(s) },1]);
     row($('songs'),s.title,s.from+', '+clock(endOf(s))+(user&&s.cloud===user.uid?', 계정에 저장됨':''),S.song===s,bt);
   }
   if(shownPosts.length) drawPosts();
@@ -577,29 +588,62 @@ $('shareF').onclick=()=>{ const a=document.createElement('a'),u=URL.createObject
 $('shareX').onclick=()=>$('share').close();
 
 /* ---------- 분석 ---------- */
-let worker, cancel;
-function ask(data,tr){ return new Promise((ok,no)=>{
-  if(!worker) worker=new Worker('analyser.js');
-  cancel=()=>{ worker.terminate(); worker=null; no(new Error('취소')) };
-  worker.onerror=e=>{worker=null;no(new Error(e.message||'분석기를 시작하지 못했습니다'))};
-  worker.onmessage=({data:d})=>{ if('p' in d){ $('workM').style.width=d.p*100+'%'; $('workS').textContent=Math.round(d.p*100)+'% 분석했습니다' } else d.error?no(new Error(d.error)):ok(d) };
-  worker.postMessage(data,tr) }) }
+const MAXLEN=900; let cancel;
+const workers={}, left=s=>s<60?Math.max(1,Math.round(s))+'초':Math.ceil(s/60)+'분';
+function ask(file,data,tr){ return new Promise((ok,no)=>{
+  const w=workers[file]||=new Worker(file), drop=()=>{ w.terminate(); delete workers[file] }; let t0=0;
+  cancel=()=>{ drop(); no(new Error('취소')) };
+  w.onerror=e=>{ drop(); no(new Error('분석기를 시작하지 못했습니다')) };
+  w.onmessage=({data:d})=>{
+    if('load' in d){ $('workM').style.width=d.load*100+'%'; $('workS').textContent='정밀 분석 모델을 받고 있습니다 (27MB, 처음 한 번)' }
+    else if('gpu' in d){ $('workM').style.width=0; $('workS').textContent=d.gpu?'음을 찾고 있습니다':'그래픽 가속을 쓸 수 없어 시간이 더 걸립니다' }
+    else if('p' in d){ t0||=performance.now()-(d.ms||0); const el=(performance.now()-t0)/1000; $('workM').style.width=d.p*100+'%'; $('workS').textContent=Math.round(d.p*100)+'% 분석했습니다'+(d.p<1&&el>3?', 약 '+left(el/d.p*(1-d.p))+' 남음':'') }
+    else d.error?no(new Error(d.error)):ok(d) };
+  w.postMessage(data,tr) }) }
 $('workX').onclick=()=>cancel?.(); $('work').addEventListener('cancel',e=>{e.preventDefault();cancel?.()});
-async function mono(ab){ // 어떤 AudioBuffer든 22.05kHz 모노로
-  const o=new OfflineAudioContext(1,Math.max(1,Math.ceil(ab.duration*22050)),22050),s=o.createBufferSource(); s.buffer=ab; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0) }
-async function analyse(ab,title,from,url){
+async function mono(ab,sr){ // 어떤 AudioBuffer든 지정한 표본율의 모노로
+  const o=new OfflineAudioContext(1,Math.max(1,Math.ceil(ab.duration*sr)),sr),s=o.createBufferSource(); s.buffer=ab; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0) }
+async function analyse(ab,title,from,fine=true){
   $('workM').style.width=0; $('workS').textContent='준비하고 있습니다'; $('work').showModal();
-  try{ const x=await mono(ab); let pk=0; for(const v of x) pk=Math.max(pk,Math.abs(v)); if(pk<.003) throw new Error('소리가 거의 들어오지 않았습니다. 탭 오디오 공유가 켜져 있었는지 확인해 주세요'); if(pk<.9) for(let i=0;i<x.length;i++) x[i]*=.9/pk;
-    const r=await ask({audio:x},[x.buffer]); const s=addSong(title,from,r.notes,url); if(s){ S.level='easy'; $('level').value='easy'; open(s,'game'); say('음 '+r.notes.length+'개를 찾았습니다. 시작을 누르면 원곡과 함께 가이드가 내려옵니다',7000) } return s;
-  }catch(e){ if(url) URL.revokeObjectURL(url); if(e.message!=='취소') say(e.message,8000) } finally{ $('work').close() }
+  try{
+    const prep=async sr=>{ const x=await mono(ab,sr); let pk=0; for(const v of x) pk=Math.max(pk,Math.abs(v)); if(pk<.003) throw new Error('소리가 거의 들어오지 않았습니다. 탭 오디오 공유가 켜져 있었는지 확인해 주세요'); if(pk<.9) for(let i=0;i<x.length;i++) x[i]*=.9/pk; return x };
+    let n,weak=false; const quick=async()=>{ const x=await prep(22050); return (await ask('analyser.js',{audio:x},[x.buffer])).notes };
+    if(fine){ const x=await prep(44100); try{ n=(await ask('precise.js',{audio:x},[x.buffer])).notes }catch(e){ if(e.message==='취소') throw e; weak=true; n=await quick() } } else n=await quick();
+    const s=addSong(title,from,n,URL.createObjectURL(wavOf(ab)));
+    if(s){ raw.set(s.id,{ab,from}); while(raw.size>2) raw.delete(raw.keys().next().value); S.level='mid'; $('level').value='mid'; open(s,'game'); list();
+      say((weak?'정밀 분석을 쓸 수 없어 빠른 방식으로 ':'')+clock(ab.duration)+' 구간에서 음 '+s.notes.length+'개를 찾았습니다. 듣기로 먼저 확인해 보세요',9000) }
+    return s;
+  }catch(e){ if(e.message!=='취소') say(e.message,8000) } finally{ $('work').close() }
 }
+
+/* ---------- 구간 고르기 ---------- */
+const sec=t=>{ t=String(t).trim(); if(!/^\d+(:\d{1,2}){0,2}(\.\d+)?$/.test(t)) return NaN; return t.split(':').reduce((a,v)=>a*60+ +v,0) };
+const stamp=s=>{ s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0'); return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x };
+function ranger(k,pos,len){ // 시작·끝 입력칸을 연결한다
+  const a=$(k+'A'),b=$(k+'B'),all=()=>{ a.value='0:00'; b.value=stamp(Math.floor(len())) };
+  $(k+'AN').onclick=()=>a.value=stamp(Math.floor(pos())); $(k+'BN').onclick=()=>b.value=stamp(Math.ceil(pos())); $(k+'All').onclick=all; all();
+}
+function readRange(k,len){
+  const a=sec($(k+'A').value); let b=sec($(k+'B').value); if(Number.isNaN(a)||Number.isNaN(b)){ say('시간은 1:23처럼 분:초로 적어 주세요'); return null }
+  if(b>=Math.floor(len)) b=len; if(b-a<1){ say('끝 시간은 시작 시간보다 1초 이상 뒤여야 합니다'); return null }
+  if(b-a>MAXLEN){ say('한 번에 15분까지만 추출할 수 있습니다. 구간을 줄여 주세요'); return null } return [a,b];
+}
+function slice(ab,a,b){ const sr=ab.sampleRate,i=Math.floor(a*sr),n=Math.max(1,Math.min(ab.length,Math.ceil(b*sr))-i),o=AC.createBuffer(1,n,sr),d=o.getChannelData(0),C=ab.numberOfChannels; for(let c=0;c<C;c++){ const x=ab.getChannelData(c); for(let k=0;k<n;k++) d[k]+=x[i+k]/C } return o }
+const wavOf=ab=>wav(ab.numberOfChannels===1?ab.getChannelData(0):slice(ab,0,ab.duration).getChannelData(0),ab.sampleRate);
+let rg=null;
+function openRange(ab,title,from){
+  halt(); rg={ab,from}; const P=$('rgP'); P.src=URL.createObjectURL(wavOf(ab)); $('rgName').value=title; ranger('rg',()=>P.currentTime,()=>ab.duration); $('range').showModal();
+}
+function shutRange(){ const P=$('rgP'); P.pause(); URL.revokeObjectURL(P.src); P.removeAttribute('src'); $('range').close(); rg=null }
+$('rgX').onclick=shutRange; $('range').addEventListener('cancel',e=>{ e.preventDefault(); shutRange() });
+$('rgGo').onclick=()=>{ const r=readRange('rg',rg.ab.duration); if(!r) return; const {ab,from}=rg,t=$('rgName').value.trim()||'이름 없는 곡'; shutRange(); analyse(r[0]===0&&r[1]>=ab.duration?slice(ab,0,ab.duration):slice(ab,...r),t,from,$('rgQ').value==='fine') };
 async function openFile(f){
   const name=f.name.replace(/\.[^.]+$/,'');
   try{
     if(/\.json$/i.test(f.name)){ const o=JSON.parse(await f.text()); if(o.app!=='keyboard-piano') throw 0; const s=addSong(String(o.title||name),'공유받은 연주',o.notes); if(s) open(s,'listen'); return }
     const b=await f.arrayBuffer();
-    if(/\.midi?$/i.test(f.name)){ const r=await ask({midi:new Uint8Array(b)}),s=addSong(r.title||name,'MIDI 파일',r.notes); if(s) open(s,'wait'); return }
-    const ab=await AC.decodeAudioData(b); if(ab.duration>900) return say('15분 이하의 파일만 분석할 수 있습니다'); await analyse(ab,name,'음원 분석',URL.createObjectURL(f));
+    if(/\.midi?$/i.test(f.name)){ const r=await ask('analyser.js',{midi:new Uint8Array(b)}),s=addSong(r.title||name,'MIDI 파일',r.notes); if(s) open(s,'wait'); return }
+    const ab=await AC.decodeAudioData(b); if(ab.duration>3600) return say('1시간 이하의 파일만 열 수 있습니다'); openRange(ab,name,'음원 분석');
   }catch(e){ say('이 파일은 열 수 없습니다. MP3, WAV, MP4, MIDI 또는 공유 파일인지 확인해 주세요') }
 }
 $('pick').onclick=()=>$('file').click(); $('file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) openFile(f) };
@@ -613,10 +657,10 @@ $('add').onsubmit=async e=>{ e.preventDefault(); const v=$('src').value.trim(); 
 let yt=null, ytOk=false, rec=null, capV='', capN=0;
 function api(){ return window.YT?.Player?Promise.resolve():new Promise((ok,no)=>{ window.onYouTubeIframeAPIReady=ok; const s=document.createElement('script'); s.src='https://www.youtube.com/iframe_api'; s.onerror=no; document.head.append(s); setTimeout(no,8000) }) }
 function how(embed){
-  ytOk=embed; $('yt').hidden=!embed; const h=$('capHow'),ol=document.createElement('ol'); h.textContent='';
+  ytOk=embed; $('yt').hidden=$('capR').hidden=!embed; const h=$('capHow'),ol=document.createElement('ol'); h.textContent='';
   const li=(...x)=>{const l=document.createElement('li');l.append(...x);ol.append(l)};
-  if(embed){ li('소리 받기 시작을 누르고, 뜨는 창에서 이 탭의 오디오 공유를 허용합니다.'); li('영상이 자동으로 재생됩니다. 원하는 만큼 듣고 끝내기를 누르세요.') }
-  else { const a=document.createElement('a'); a.href='https://www.youtube.com/watch?v='+capV; a.target='_blank'; a.rel='noopener'; a.textContent='유튜브 영상을 새 탭으로 열기'; li(a,' (재생은 멈춰 두세요)'); li('소리 받기 시작을 누르고, 뜨는 창에서 유튜브 탭을 고른 뒤 탭 오디오도 공유를 켭니다.'); li('영상을 재생합니다. 다 들으면 이 탭으로 돌아와 끝내기를 누르세요.') }
+  if(embed){ li('소리 받기 시작을 누르고, 뜨는 창에서 이 탭의 오디오 공유를 허용합니다.'); li('고른 구간이 자동으로 재생됩니다. 소리를 들으면서 받기 때문에 구간 길이만큼 걸리고, 끝나면 저절로 분석합니다.') }
+  else { const a=document.createElement('a'); a.href='https://www.youtube.com/watch?v='+capV; a.target='_blank'; a.rel='noopener'; a.textContent='유튜브 영상을 새 탭으로 열기'; li(a,' (재생은 멈춰 두세요)'); li('소리 받기 시작을 누르고, 뜨는 창에서 유튜브 탭을 고른 뒤 탭 오디오도 공유를 켭니다.'); li('영상을 끝까지 재생한 뒤 이 탭으로 돌아와 여기까지만 분석을 누릅니다. 추출할 구간은 그다음에 고릅니다.') }
   h.append(ol);
 }
 async function capOpen(id){
@@ -624,36 +668,48 @@ async function capOpen(id){
   halt(); capV=id; const n=++capN; $('capName').value=''; $('capGo').hidden=false; $('capGo').disabled=false; $('capEnd').hidden=$('capRun').hidden=true; how(false); $('cap').showModal();
   if(!web) return;
   try{ await api(); if(n!==capN) return; $('yt').textContent=''; const d=document.createElement('div'); $('yt').append(d); $('yt').hidden=false;
-    yt=new YT.Player(d,{videoId:id,playerVars:{rel:0,playsinline:1},events:{onReady:()=>{ if(n!==capN) return; how(true); const t=yt.getVideoData?.().title; if(t&&!$('capName').value) $('capName').value=t },onError:()=>{ if(n===capN&&!rec){ how(false); say('이 영상은 외부 재생이 막혀 있어 새 탭 방식으로 진행합니다') } },onStateChange:e=>{ if(rec&&n===capN&&e.data===0&&rec.n>22050) capStop() }}});
+    yt=new YT.Player(d,{videoId:id,playerVars:{rel:0,playsinline:1},events:{onReady:()=>{ if(n!==capN) return; how(true); ranger('cap',()=>yt.getCurrentTime(),()=>yt.getDuration()||600); const t=yt.getVideoData?.().title; if(t&&!$('capName').value) $('capName').value=t },onError:()=>{ if(n===capN&&!rec){ how(false); say('이 영상은 외부 재생이 막혀 있어 새 탭 방식으로 진행합니다') } }}});
   }catch(e){ if(n===capN) how(false) }
 }
 $('capGo').onclick=async()=>{
+  const span=ytOk?readRange('cap',yt.getDuration()||600):null; if(ytOk&&!span) return;
   $('capGo').disabled=true; const n=capN; wake(); let ms;
-  try{ ms=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},preferCurrentTab:ytOk,selfBrowserSurface:'include',surfaceSwitching:'exclude'}) }
+  try{ ms=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,suppressLocalAudioPlayback:false},preferCurrentTab:ytOk,selfBrowserSurface:'include',surfaceSwitching:'exclude'}) }
   catch(e){ $('capGo').disabled=false; return say(e.name==='NotAllowedError'?'화면 공유가 허용되지 않아 소리를 받지 못했습니다':'소리를 받을 수 없습니다. PC의 크롬이나 엣지로 열어 주세요',7000) }
   if(n!==capN||!$('cap').open) return ms.getTracks().forEach(t=>t.stop());
   if(!ms.getAudioTracks().length){ ms.getTracks().forEach(t=>t.stop()); $('capGo').disabled=false; return say('소리가 공유되지 않았습니다. 창이 아닌 탭을 고르고 탭 오디오 공유를 켜 주세요',8000) }
-  const src=AC.createMediaStreamSource(new MediaStream(ms.getAudioTracks())),r=rec={ms,src,a:[],n:0,on:false,embed:ytOk};
-  const push=c=>{ if(rec!==r) return; let p=0; for(const v of c) p=Math.max(p,Math.abs(v)); $('capM').style.width=Math.min(100,p*110)+'%';
-    if(r.embed){ if(yt.getPlayerState?.()!==1) return } else if(!r.on&&p<.004) return;
-    r.on=true; r.a.push(c); r.n+=c.length; $('capS').textContent=clock(r.n/AC.sampleRate)+' 받았습니다'; if(r.n/AC.sampleRate>600) capStop() };
+  const sr=AC.sampleRate,src=AC.createMediaStreamSource(new MediaStream(ms.getAudioTracks())),r=rec={ms,src,n:0,on:false,span,len:span?yt.getDuration():0,buf:new Float32Array(Math.ceil((span?span[1]-span[0]:1200)*sr)+sr),moved:0,pos:-1,quiet:performance.now()};
+  const push=c=>{ if(rec!==r) return; let p=0; for(const v of c) p=Math.max(p,Math.abs(v)); const now=performance.now(); if(p>.004) r.quiet=now;
+    if(r.span){ // 영상의 재생 위치에 맞춰 담는다. 광고·버퍼링처럼 위치가 멈춘 동안의 소리는 버린다
+      const t=yt?.getCurrentTime?.()||0; if(Math.abs(t-r.pos)>.01){ r.pos=t; r.moved=now } if(yt.getPlayerState?.()!==1||now-r.moved>900||t<r.span[0]-(r.on?.6:.05)) return;
+      const at=Math.round((t-r.span[0])*sr); if(Math.abs(at-r.n)>1.2*sr) r.n=Math.max(0,at); }
+    else if(!r.on&&p<.004) return;
+    r.on=true; const k=Math.min(c.length,r.buf.length-r.n); r.buf.set(k<c.length?c.subarray(0,k):c,r.n); r.n+=k; r.max=Math.max(r.max||0,r.n) };
+  r.timer=setInterval(()=>{ if(rec!==r) return clearInterval(r.timer); const now=performance.now(),got=r.n/sr;
+    if(!r.span){ $('capS').textContent=r.on?clock(got)+' 받았습니다':'유튜브 탭에서 영상을 재생하세요'; $('capM').style.width=r.on?'100%':'0'; if(r.n>=r.buf.length) capStop(); return }
+    const len=r.span[1]-r.span[0],st=yt?.getPlayerState?.(),t=yt?.getCurrentTime?.()||0; $('capM').style.width=clamp(got/len*100,0,100)+'%';
+    $('capS').textContent=clock(Math.min(got,len))+' / '+clock(len)+' 받았습니다';
+    $('capL').textContent=!r.on?'재생을 기다리고 있습니다. 광고가 나오면 끝난 뒤부터 받습니다':st===2?'영상이 멈춰 있습니다. 다시 재생하면 이어서 받습니다':now-r.quiet>4000?'소리가 들어오지 않습니다. 영상 음소거와 탭 오디오 공유를 확인해 주세요':'끝나면 저절로 분석합니다. 약 '+left(Math.max(1,len-got))+' 남음';
+    if(r.on&&(t>=r.span[1]-.05||(st===0&&got>len-3))) capStop() },250);
   try{ const u=URL.createObjectURL(new Blob(["registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.i=0}process([c]){if(c&&c[0]){const L=c[0],R=c[1]||L;for(let k=0;k<L.length;k++){this.b[this.i++]=(L[k]+R[k])/2;if(this.i===4096){this.port.postMessage(this.b.slice());this.i=0}}}return true}})"],{type:'text/javascript'}));
     await AC.audioWorklet.addModule(u); r.node=new AudioWorkletNode(AC,'tap'); r.node.port.onmessage=e=>push(e.data) }
   catch(e){ r.node=AC.createScriptProcessor(4096,1,1); r.node.onaudioprocess=e=>push(e.inputBuffer.getChannelData(0).slice()) }
   const mute=AC.createGain(); mute.gain.value=0; src.connect(r.node).connect(mute).connect(AC.destination);
-  ms.getAudioTracks()[0].onended=()=>{ if(rec===r) capStop() };
-  $('capGo').hidden=true; $('capEnd').hidden=$('capRun').hidden=false; $('capS').textContent=ytOk?'영상을 재생하고 있습니다. 광고는 건너뛴 뒤부터 받습니다':'유튜브 탭에서 영상을 재생하세요';
-  if(ytOk) try{ yt.seekTo(0,true); yt.playVideo() }catch(e){}
+  ms.getAudioTracks()[0].onended=()=>{ if(rec===r) capStop(true) };
+  $('capGo').hidden=true; $('capEnd').hidden=$('capRun').hidden=false; $('capR').hidden=true; $('capS').textContent='시작하고 있습니다'; $('capL').textContent='';
+  if(ytOk) try{ yt.unMute?.(); yt.setVolume?.(100); yt.setPlaybackRate?.(1); yt.seekTo(span[0],true); yt.playVideo() }catch(e){}
 };
-function release(){ const r=rec; rec=null; if(r){ r.ms.getTracks().forEach(t=>t.stop()); r.src.disconnect(); r.node.disconnect() } capN++; try{ yt?.destroy() }catch(e){} yt=null; $('yt').textContent=''; if($('cap').open) $('cap').close(); return r }
+function release(){ const r=rec; rec=null; if(r){ clearInterval(r.timer); r.ms.getTracks().forEach(t=>t.stop()); r.src.disconnect(); r.node.disconnect() } capN++; try{ yt?.destroy() }catch(e){} yt=null; $('yt').textContent=''; if($('cap').open) $('cap').close(); return r }
 function wav(x,sr){ const b=new DataView(new ArrayBuffer(44+x.length*2)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0))); s(0,'RIFF');b.setUint32(4,36+x.length*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,x.length*2,true); for(let i=0;i<x.length;i++) b.setInt16(44+i*2,clamp(x[i],-1,1)*32767,true); return new Blob([b],{type:'audio/wav'}) }
-async function capStop(){
-  const title=$('capName').value.trim()||'유튜브 곡',r=release(); if(!r) return;
-  if(r.n<AC.sampleRate) return say('받은 소리가 너무 짧습니다. 영상이 재생되는 동안 1초 이상 받아 주세요');
-  const ab=AC.createBuffer(1,r.n,AC.sampleRate),d=ab.getChannelData(0); let o=0; for(const c of r.a){ d.set(c,o); o+=c.length }
-  await analyse(ab,title,'유튜브 분석',URL.createObjectURL(wav(d,AC.sampleRate)));
+async function capStop(cut){
+  const title=$('capName').value.trim()||'유튜브 곡',r=release(); if(!r) return; const sr=AC.sampleRate,n=Math.min(r.max||0,r.span?Math.ceil((r.span[1]-r.span[0])*sr):Infinity);
+  if(n<sr) return say('받은 소리가 너무 짧습니다. 영상이 재생되는 동안 1초 이상 받아 주세요');
+  const ab=AC.createBuffer(1,n,sr); ab.getChannelData(0).set(r.buf.subarray(0,n));
+  if(!r.span) return openRange(ab,title,'유튜브 분석');
+  if(cut===true&&n/sr<r.span[1]-r.span[0]-3) say('오디오 공유가 중지되어 '+clock(n/sr)+'까지만 분석합니다',7000);
+  await analyse(ab,title+(r.span[0]>=1||r.span[1]<r.len-1?' ('+stamp(r.span[0])+'~'+stamp(r.span[0]+n/sr)+')':''),'유튜브 분석');
 }
-$('capEnd').onclick=capStop; $('capX').onclick=release; $('cap').addEventListener('cancel',e=>{e.preventDefault();release()});
+$('capEnd').onclick=()=>capStop(); $('capX').onclick=release; $('cap').addEventListener('cancel',e=>{e.preventDefault();release()});
 
 if(innerWidth<900) side(false); list(); layout(); requestAnimationFrame(frame);
 const inc=/^#s=(KP1\.[\w-]+)/.exec(location.hash); if(inc){ history.replaceState(null,'',location.href.split('#')[0]); decode(inc[1]).then(s=>s&&open(s,'listen')).catch(()=>say('공유 링크가 잘렸거나 올바르지 않습니다')) }
